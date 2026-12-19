@@ -25,7 +25,7 @@ Any newly introduced token transfer must be added to this table. The intended ru
 **In scope:** the single `dao` contract, `contracts/dao/src/` (non-test code, ~1,900 lines):
 
 | Module | Concern |
-| --- | --- | --- |
+| --- | --- |
 | `lib.rs`, `admin.rs`, `registry.rs` | entrypoints, admin set, initialization |
 | `membership.rs`, `staking.rs` | join/exit, exit-share math, staking weight |
 | `treasury.rs`, `loans.rs` | treasury proposals and withdrawals, loan lifecycle, interest split, defaults |

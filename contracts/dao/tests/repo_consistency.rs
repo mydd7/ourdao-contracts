@@ -258,3 +258,120 @@ fn abi_summary_is_generated_as_readable_rust() {
     assert!(summary.contains("pub trait Contract"));
     assert!(summary.contains("fn expire_treasury_proposal("));
 }
+
+// ==================== #723: markdown table column counts ====================
+
+/// Every `.md` file in the checkout, skipping VCS metadata and build output.
+fn markdown_files() -> Vec<PathBuf> {
+    fn walk(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
+        for entry in fs::read_dir(dir).expect("directory must be readable") {
+            let path = entry.expect("dir entry").path();
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default();
+            if path.is_dir() && !matches!(name, ".git" | "target" | "node_modules") {
+                walk(&path, out);
+            } else if path.is_file() && name.ends_with(".md") {
+                out.push(path);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        &mut out,
+    );
+    out
+}
+
+/// `|` characters in `line` that are not escaped with a preceding backslash.
+fn unescaped_pipes(line: &str) -> usize {
+    let mut pipes = 0;
+    let mut backslashes = 0;
+    for c in line.chars() {
+        match c {
+            '\\' => backslashes += 1,
+            '|' => {
+                if backslashes % 2 == 0 {
+                    pipes += 1;
+                }
+                backslashes = 0;
+            }
+            _ => backslashes = 0,
+        }
+    }
+    pipes
+}
+
+/// A markdown table separator row: only `|`, `-`, `:` and whitespace, with at
+/// least one `-`.
+fn is_table_separator(line: &str) -> bool {
+    line.starts_with('|')
+        && line.contains('-')
+        && line
+            .chars()
+            .all(|c| matches!(c, '|' | '-' | ':' | ' ' | '\t'))
+}
+
+/// Mismatches between a table's header, separator and data rows, as
+/// `line N: ...` descriptions. Fenced code blocks are skipped so example
+/// tables in documentation are not parsed as real ones.
+fn table_pipe_mismatches(markdown: &str) -> Vec<String> {
+    let lines: Vec<&str> = markdown.lines().collect();
+    let mut mismatches = Vec::new();
+    let mut in_fence = false;
+    let mut i = 0;
+    while i < lines.len() {
+        let line = lines[i].trim();
+        if line.starts_with("```") || line.starts_with("~~~") {
+            in_fence = !in_fence;
+            i += 1;
+            continue;
+        }
+        if !in_fence
+            && line.starts_with('|')
+            && i + 1 < lines.len()
+            && is_table_separator(lines[i + 1].trim())
+        {
+            let header = unescaped_pipes(line);
+            let mut j = i + 1;
+            while j < lines.len() && lines[j].trim().starts_with('|') {
+                let row = lines[j].trim();
+                let found = unescaped_pipes(row);
+                if found != header {
+                    mismatches.push(format!(
+                        "line {}: {found} pipes in `{row}`, header has {header}",
+                        j + 1
+                    ));
+                }
+                j += 1;
+            }
+            i = j;
+            continue;
+        }
+        i += 1;
+    }
+    mismatches
+}
+
+#[test]
+fn every_markdown_table_row_matches_its_headers_column_count() {
+    let mut files = 0;
+    let mut mismatches = Vec::new();
+    for path in markdown_files() {
+        files += 1;
+        let text = fs::read_to_string(&path).expect("markdown file must be readable");
+        mismatches.extend(
+            table_pipe_mismatches(&text)
+                .into_iter()
+                .map(|m| format!("{}: {m}", path.display())),
+        );
+    }
+    assert!(files > 0, "no markdown files found");
+    assert!(
+        mismatches.is_empty(),
+        "markdown tables with mismatched column counts:\n{}",
+        mismatches.join("\n")
+    );
+}
