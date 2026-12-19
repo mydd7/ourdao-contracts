@@ -10,7 +10,8 @@
 | **Loan proposal** | A member’s request for a loan before it is approved and disbursed. Its identifier is reused by the resulting loan. |
 | **Loan policy** | Governance configuration controlling loan limits, interest, duration, grace periods, and default penalties. |
 | **Treasury** | Lendable DAO funds after excluding member stakes and other reserved balances. |
-| **Member stake** | A member’s deposited membership balance, used in exit-share accounting and (when separately staked) voting boost. |
+| **Member contribution** | The membership fee recorded in `Member.contribution`, used in exit-share accounting (`calculate_exit_share`). It does not count toward voting weight. |
+| **Member stake** | Tokens a member locks through `stake`, recorded separately in `Stake(Address)` and excluded from lendable treasury funds. Staking earns the **Staking boost** to voting weight. |
 | **Pending yield** | Interest earned by an active member and claimable through `claim_rewards`. |
 | **Staking boost** | The capped additional voting weight earned by locking tokens through `stake`; it is excluded from lendable treasury funds. |
 | **Soroban** | Stellar’s smart-contract platform and execution environment used by this repository. |
