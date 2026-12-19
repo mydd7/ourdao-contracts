@@ -218,6 +218,9 @@ The caller must authorize the call directly (`require_auth`).
 | `cancel_policy_update` | admin | Yes | `pol_canc` |
 | `pause` | admin or pauser | Yes | `paused` |
 | `unpause` | admin | Yes | `unpaused` |
+| `propose_token_addition` | admin | No (48 h) | `tok_prop` |
+| `execute_token_addition` | admin | After timelock | `tok_add` |
+| `remove_token` | admin | Yes | `tok_rem` |
 
 Event names and payloads are part of the public ABI and must not be renamed.
 The indexer depends on them.

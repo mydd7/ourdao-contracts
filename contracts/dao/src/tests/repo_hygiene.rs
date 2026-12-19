@@ -209,3 +209,25 @@ fn admin_guide_lists_the_pauser_errors_that_error_rs_defines() {
         assert!(guide.contains(&std::format!("| {code} | `{name}` |")));
     }
 }
+
+// ==================== issue #661: token-whitelist rows in the admin quick reference ====================
+#[test]
+fn admin_guide_quick_reference_lists_token_whitelist_entrypoints() {
+    let guide = read("docs/ADMIN_GUIDE.md");
+    let lib = read("contracts/dao/src/lib.rs");
+    for (entrypoint, event) in [
+        ("propose_token_addition", "tok_prop"),
+        ("execute_token_addition", "tok_add"),
+        ("remove_token", "tok_rem"),
+    ] {
+        assert!(lib.contains(&std::format!("pub fn {entrypoint}(env: Env")));
+        assert!(
+            guide.contains(&std::format!("| `{entrypoint}` |")),
+            "ADMIN_GUIDE.md quick reference is missing {entrypoint}"
+        );
+        assert!(
+            guide.contains(&std::format!("`{event}`")),
+            "ADMIN_GUIDE.md quick reference is missing the {event} event"
+        );
+    }
+}
