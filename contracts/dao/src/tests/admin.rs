@@ -1210,7 +1210,10 @@ fn execute_token_addition_reprobes_token_and_keeps_pending_on_failure() {
         Err(Ok(Error::InvalidToken))
     );
     assert!(!s.client.is_token_whitelisted(&token_id));
-    assert_eq!(s.client.get_pending_token_addition(&token_id), Some(ready_at));
+    assert_eq!(
+        s.client.get_pending_token_addition(&token_id),
+        Some(ready_at)
+    );
 
     token.set_reject_balance(&false);
     s.client.execute_token_addition(&s.admin, &token_id);
