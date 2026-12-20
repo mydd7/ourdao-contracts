@@ -83,8 +83,6 @@ view() {
     --network "${NETWORK}" --send=no -- "$@" </dev/null
 }
 
-# collect <out-file> <count> <get-fn> <id-arg>: append every non-null record
-# for ids 0..count-1 to <out-file>, one JSON object per line.
 collect() {
   local out="$1" count="$2" get_fn="$3" id_arg="$4"
   local id record
@@ -97,8 +95,6 @@ collect() {
   done
 }
 
-# collect_documents <kind> <count>: append every attached content hash for
-# proposals of <kind> to documents.ndjson.
 collect_documents() {
   local kind="$1" count="$2"
   local id hash
