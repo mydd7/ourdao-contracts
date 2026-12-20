@@ -210,24 +210,32 @@ fn admin_guide_lists_the_pauser_errors_that_error_rs_defines() {
     }
 }
 
-// ==================== issue #661: token-whitelist rows in the admin quick reference ====================
 #[test]
 fn admin_guide_quick_reference_lists_token_whitelist_entrypoints() {
     let guide = read("docs/ADMIN_GUIDE.md");
     let lib = read("contracts/dao/src/lib.rs");
-    for (entrypoint, event) in [
-        ("propose_token_addition", "tok_prop"),
-        ("execute_token_addition", "tok_add"),
-        ("remove_token", "tok_rem"),
+    let rows = guide
+        .lines()
+        .skip_while(|line| line.trim() != "## Quick reference")
+        .skip(1)
+        .take_while(|line| !line.starts_with("## "));
+
+    for (entrypoint, timing, event) in [
+        ("propose_token_addition", "No (48 h)", "tok_prop"),
+        ("execute_token_addition", "After timelock", "tok_add"),
+        ("remove_token", "Yes", "tok_rem"),
     ] {
-        assert!(lib.contains(&std::format!("pub fn {entrypoint}(env: Env")));
+        assert!(lib.contains(&std::format!("pub fn {entrypoint}(")));
+        let name = std::format!("`{entrypoint}`");
+        let topic = std::format!("`{event}`");
         assert!(
-            guide.contains(&std::format!("| `{entrypoint}` |")),
-            "ADMIN_GUIDE.md quick reference is missing {entrypoint}"
-        );
-        assert!(
-            guide.contains(&std::format!("`{event}`")),
-            "ADMIN_GUIDE.md quick reference is missing the {event} event"
+            rows.clone().any(|row| row
+                .trim()
+                .trim_matches('|')
+                .split('|')
+                .map(str::trim)
+                .eq([name.as_str(), "admin", timing, topic.as_str()])),
+            "expected {entrypoint} in the admin quick reference with timing {timing} and event {event}"
         );
     }
 }
