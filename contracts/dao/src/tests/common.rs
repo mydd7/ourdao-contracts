@@ -18,6 +18,7 @@ pub const LOAN_DURATION: u64 = 30 * 24 * 60 * 60;
 pub enum RejectingTokenKey {
     Balance(Address),
     RejectTransfers,
+    RejectBalance,
 }
 
 #[soroban_sdk::contract]
@@ -37,7 +38,21 @@ impl RejectingToken {
             .set(&RejectingTokenKey::RejectTransfers, &reject);
     }
 
+    pub fn set_reject_balance(env: Env, reject: bool) {
+        env.storage()
+            .instance()
+            .set(&RejectingTokenKey::RejectBalance, &reject);
+    }
+
     pub fn balance(env: Env, id: Address) -> i128 {
+        let reject: bool = env
+            .storage()
+            .instance()
+            .get(&RejectingTokenKey::RejectBalance)
+            .unwrap_or(false);
+        if reject {
+            panic!("mock token balance rejected");
+        }
         env.storage()
             .instance()
             .get(&RejectingTokenKey::Balance(id))

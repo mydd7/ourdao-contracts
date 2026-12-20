@@ -1193,3 +1193,27 @@ fn pending_token_addition_views_track_the_timelock() {
     assert_eq!(s.client.get_pending_token_addition(&token), None);
     assert!(s.client.get_pending_token_additions().is_empty());
 }
+
+#[test]
+fn execute_token_addition_reprobes_token_and_keeps_pending_on_failure() {
+    let s = setup(1);
+    let token_id = s.env.register(RejectingToken, ());
+    let token = RejectingTokenClient::new(&s.env, &token_id);
+
+    s.client.propose_token_addition(&s.admin, &token_id);
+    let ready_at = s.client.get_pending_token_addition(&token_id).unwrap();
+    advance(&s.env, TIMELOCK_DURATION);
+
+    token.set_reject_balance(&true);
+    assert_eq!(
+        s.client.try_execute_token_addition(&s.admin, &token_id),
+        Err(Ok(Error::InvalidToken))
+    );
+    assert!(!s.client.is_token_whitelisted(&token_id));
+    assert_eq!(s.client.get_pending_token_addition(&token_id), Some(ready_at));
+
+    token.set_reject_balance(&false);
+    s.client.execute_token_addition(&s.admin, &token_id);
+    assert!(s.client.is_token_whitelisted(&token_id));
+    assert_eq!(s.client.get_pending_token_addition(&token_id), None);
+}

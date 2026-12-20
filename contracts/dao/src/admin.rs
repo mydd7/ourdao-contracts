@@ -360,6 +360,7 @@ pub fn execute_token_addition(env: &Env, caller: Address, token: Address) -> Res
     if storage::get_whitelisted_tokens(env).len() >= MAX_WHITELISTED_TOKENS {
         return Err(Error::WhitelistFull);
     }
+    validate_token(env, &token)?;
     let proposal_id = storage::get_token_proposal_id(env, &token).unwrap_or(0);
     storage::remove_pending_token_addition(env, &token);
     storage::set_token_whitelisted(env, &token, true);
