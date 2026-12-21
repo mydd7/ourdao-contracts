@@ -56,6 +56,43 @@ fn get_delegate_reports_delegation_and_none_otherwise() {
     assert_eq!(s.client.get_delegate(&b), None);
 }
 
+#[test]
+fn undelegate_restores_staked_voting_weight_and_emits_event() {
+    let s = setup(2);
+    let delegator = s.members.get(0).unwrap();
+    let delegatee = s.members.get(1).unwrap();
+
+    s.client.stake(&delegator, &400);
+    s.client.delegate_vote(&delegator, &delegatee);
+    assert_eq!(s.client.get_delegate(&delegator), Some(delegatee.clone()));
+    assert_eq!(s.client.get_voting_weight(&delegator), 0);
+    assert_eq!(s.client.get_voting_weight(&delegatee), 4);
+    assert!(s.env.as_contract(&s.client.address, || {
+        crate::storage::get_delegators(&s.env, &delegatee).contains(&delegator)
+    }));
+
+    s.client.undelegate(&delegator);
+
+    assert_eq!(s.client.get_delegate(&delegator), None);
+    assert_eq!(s.client.get_voting_weight(&delegator), 3);
+    assert_eq!(s.client.get_voting_weight(&delegatee), 1);
+    assert!(!s.env.as_contract(&s.client.address, || {
+        crate::storage::get_delegators(&s.env, &delegatee).contains(&delegator)
+    }));
+    assert!(emitted(&s.env, "undeleg"));
+}
+
+#[test]
+fn undelegate_without_delegation_returns_typed_error() {
+    let s = setup(1);
+    let member = s.members.get(0).unwrap();
+
+    assert_eq!(
+        s.client.try_undelegate(&member),
+        Err(Ok(Error::NoDelegation))
+    );
+}
+
 // ==================== issue #4: yield accumulator ====================
 #[test]
 fn yield_accumulator_join_claim_exit_rejoin() {

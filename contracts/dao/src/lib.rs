@@ -809,7 +809,7 @@ impl OurDao {
     }
 
     /// Returns the address `delegator` has delegated their vote to, or `None`
-    /// if they have never called `delegate_vote`.
+    /// if they have never delegated or have called `undelegate`.
     pub fn get_delegate(env: Env, delegator: Address) -> Option<Address> {
         storage::get_delegation(&env, &delegator)
     }

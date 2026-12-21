@@ -86,6 +86,10 @@ pub trait Contract {
         caller: soroban_sdk::Address,
         pauser: soroban_sdk::Address,
     ) -> Result<(), Error>;
+    fn undelegate(
+        env: soroban_sdk::Env,
+        delegator: soroban_sdk::Address,
+    ) -> Result<(), Error>;
     fn vote_batch(
         env: soroban_sdk::Env,
         voter: soroban_sdk::Address,
@@ -560,6 +564,7 @@ pub struct MemberOverview {
 pub struct SeedStakeEntry {
     pub address: soroban_sdk::Address,
     pub amount: i128,
+    pub last_stake: u64,
 }
 #[soroban_sdk::contracttype]
 #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
@@ -741,5 +746,8 @@ pub enum Error {
     InvalidExtension = 104,
     ExtensionNotFound = 105,
     RepaymentExceedsPrincipal = 106,
+    StakeLockedByVote = 107,
+    InvalidRecipient = 108,
+    NoDelegation = 109,
 }
 

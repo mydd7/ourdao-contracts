@@ -574,6 +574,27 @@
   },
   {
     "function_v0": {
+      "doc": "Clears `delegator`'s current vote delegation; `delegator` must authorize.",
+      "name": "undelegate",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "delegator",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "Records multiple loan proposal votes atomically for `voter`. `voter`\\nmust authorize; any invalid vote aborts the batch and emits no partial\\nvote events.",
       "name": "vote_batch",
       "inputs": [
@@ -660,7 +681,7 @@
   },
   {
     "function_v0": {
-      "doc": "Returns the address `delegator` has delegated their vote to, or `None`\\nif they have never called `delegate_vote`.",
+      "doc": "Returns the address `delegator` has delegated their vote to, or `None`\\nif they have never delegated or have called `undelegate`.",
       "name": "get_delegate",
       "inputs": [
         {
@@ -680,7 +701,7 @@
   },
   {
     "function_v0": {
-      "doc": "Returns the content hash attached to a proposal, or `None` if absent.\\nRead-only.",
+      "doc": "Returns the stored content hash for `(kind, proposal_id)`, or `None` if\\nno hash is stored. Does not check whether the proposal exists; use the\\nrelevant proposal view separately when that distinction is needed.\\nRead-only.",
       "name": "get_document",
       "inputs": [
         {
@@ -2946,6 +2967,21 @@
           "doc": "Repayment amount exceeds the loan's outstanding principal (#773).",
           "name": "RepaymentExceedsPrincipal",
           "value": 106
+        },
+        {
+          "doc": "Unstaking is blocked by a pending vote or proposal lock, not an active loan (#612).",
+          "name": "StakeLockedByVote",
+          "value": 107
+        },
+        {
+          "doc": "A caller-supplied admin, pauser or admin-transfer target is the contract itself (#788).",
+          "name": "InvalidRecipient",
+          "value": 108
+        },
+        {
+          "doc": "The member has no active delegation to revoke (#708).",
+          "name": "NoDelegation",
+          "value": 109
         }
       ]
     }
@@ -3696,6 +3732,11 @@
           "doc": "",
           "name": "amount",
           "type": "i128"
+        },
+        {
+          "doc": "The timestamp of the member's last stake in the old deployment, used to\\nenforce the cooldown period. Stored as the StakeTime entry (#609).",
+          "name": "last_stake",
+          "type": "u64"
         }
       ]
     }

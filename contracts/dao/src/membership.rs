@@ -356,7 +356,7 @@ pub fn delegate_vote(env: &Env, delegator: Address, delegatee: Address) -> Resul
 pub fn undelegate(env: &Env, delegator: Address) -> Result<(), Error> {
     util::require_initialized(env)?;
     util::require_not_paused(env)?;
-    delegator.require_auth();
+    util::auth_member(env, &delegator)?;
 
     let delegatee = storage::get_delegation(env, &delegator).ok_or(Error::NoDelegation)?;
 
@@ -367,7 +367,7 @@ pub fn undelegate(env: &Env, delegator: Address) -> Result<(), Error> {
 
     extend_instance(env);
     env.events()
-        .publish((crate::events::UNDELEGAT,), (delegator,));
+        .publish((crate::events::UNDELEG,), (delegator, delegatee));
     Ok(())
 }
 
