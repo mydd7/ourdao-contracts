@@ -624,6 +624,12 @@ pub fn get_name_of(env: &Env, owner: &Address) -> Option<String> {
     v
 }
 
+pub fn remove_name(env: &Env, name: &String) {
+    env.storage()
+        .persistent()
+        .remove(&DataKey::Name(name.clone()));
+}
+
 pub fn get_commit(env: &Env, id: u32, voter: &Address) -> Option<BytesN<32>> {
     let key = DataKey::Commit(id, voter.clone());
     let v = env.storage().persistent().get(&key);

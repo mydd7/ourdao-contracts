@@ -187,6 +187,7 @@ pub fn seed_loans(env: &Env, caller: soroban_sdk::Address, loans: Vec<Loan>) -> 
     Ok(())
 }
 
+#[allow(deprecated)]
 pub fn seed_names(
     env: &Env,
     caller: soroban_sdk::Address,
@@ -197,6 +198,13 @@ pub fn seed_names(
     storage::extend_instance(env);
 
     for entry in names.iter() {
+        if let Some(old) = storage::get_name_of(env, &entry.owner) {
+            if old != entry.name {
+                storage::remove_name(env, &old);
+                env.events()
+                    .publish((crate::events::NAME_REL,), (old, entry.owner.clone()));
+            }
+        }
         storage::set_name(env, &entry.name, &entry.owner);
     }
 

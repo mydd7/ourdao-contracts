@@ -1,10 +1,37 @@
 extern crate std;
 
 use soroban_sdk::testutils::Address as _;
-use soroban_sdk::{Address, String};
+use soroban_sdk::{Address, String, Vec};
 
 use super::common::*;
+use crate::types::SeedNameEntry;
 use crate::Error;
+
+#[test]
+fn reseeding_owner_name_releases_previous_name() {
+    let s = setup(1);
+    let owner = s.members.get(0).unwrap();
+    let first = String::from_str(&s.env, "alice");
+    let corrected = String::from_str(&s.env, "alice2");
+
+    let mut names = Vec::new(&s.env);
+    names.push_back(SeedNameEntry {
+        name: first.clone(),
+        owner: owner.clone(),
+    });
+    s.client.seed_names(&s.admin, &names);
+
+    let mut names = Vec::new(&s.env);
+    names.push_back(SeedNameEntry {
+        name: corrected.clone(),
+        owner: owner.clone(),
+    });
+    s.client.seed_names(&s.admin, &names);
+
+    assert_eq!(s.client.name_of(&owner), Some(corrected.clone()));
+    assert_eq!(s.client.resolve_name(&first), None);
+    assert_eq!(s.client.resolve_name(&corrected), Some(owner));
+}
 
 #[test]
 fn name_registry() {
