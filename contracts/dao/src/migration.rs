@@ -189,6 +189,7 @@ pub fn seed_loans(env: &Env, caller: soroban_sdk::Address, loans: Vec<Loan>) -> 
     Ok(())
 }
 
+#[allow(deprecated)]
 pub fn seed_names(
     env: &Env,
     caller: soroban_sdk::Address,
@@ -205,9 +206,7 @@ pub fn seed_names(
         // matching the release logic in `registry::register_name` (#712).
         if let Some(old) = storage::get_name_of(env, &entry.owner) {
             if old != entry.name {
-                env.storage()
-                    .persistent()
-                    .remove(&crate::storage::DataKey::Name(old.clone()));
+                storage::remove_name(env, &old);
                 env.events()
                     .publish((crate::events::NAME_REL,), (old, entry.owner.clone()));
             }

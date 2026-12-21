@@ -93,6 +93,10 @@ fn is_seeding_locked(env: Env) -> bool
 
 `SeedStakeEntry` and `SeedYieldEntry` are `{ address, amount }`, `SeedNameEntry` is `{ name, owner }`, and `SeedDocEntry` is `{ kind, proposal_id, content_hash }` (see `types.rs`).
 
+Re-seeding an owner with a different name releases the owner's previous name
+mapping and emits `name_rel (old_name, owner)`. Re-sending the same name leaves
+the mapping unchanged.
+
 **Pending yield seeding, specifically.** The pull-based accumulator (`YieldAccumulator(asset)` + per-member/per-asset `MemberYieldSnapshot(member, asset)`, see `loans::distribute_interest`) makes "set this member's pending yield to X" not a direct field write. `seed_pending_yield` sets the member's base-token snapshot to `accumulator - X`, using the accumulator's value at the time of the call. The pending-yield view computes `(accumulator - snapshot).max(0)`, so right after seeding it returns exactly `X`, and interest paid later accrues on top as usual. This holds even if interest was already distributed on the new contract before seeding, so the accumulator does not need to be 0 (#722). Negative amounts seed 0. `SeedYieldEntry` currently represents base-token yield; there is no historical non-base yield to migrate because the prior implementation did not accrue non-base interest.
 **Stake seeding, specifically (#609).** `SeedStakeEntry` includes both the stake `amount` and the `last_stake` timestamp. The timestamp must be read from the old deployment's `staked` events (specifically, the timestamp of the most recent `staked` event per member), not from any direct view which does not exist. This timestamp is written to the new contract's `StakeTime` storage to enforce the normal cooldown period on subsequent `unstake` calls, preventing migrated members from unstaking with zero cooldown.
 
