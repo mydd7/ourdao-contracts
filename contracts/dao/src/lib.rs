@@ -184,6 +184,13 @@ impl OurDao {
         membership::delegate_vote(&env, delegator, delegatee)
     }
 
+    /// Removes `delegator`'s active delegation so they vote with their own
+    /// weight again. Returns `Error::NoDelegation` if no delegation exists
+    /// (#708). `delegator` must authorize.
+    pub fn undelegate(env: Env, delegator: Address) -> Result<(), Error> {
+        membership::undelegate(&env, delegator)
+    }
+
     // ==================== loans ====================
 
     /// Creates a loan proposal in the base treasury asset. `borrower` must

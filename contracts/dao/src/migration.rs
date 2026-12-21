@@ -197,6 +197,19 @@ pub fn seed_names(
     storage::extend_instance(env);
 
     for entry in names.iter() {
+        // Maintain the 1:1 name invariant: if this owner already has a
+        // different name recorded, remove the stale `Name(old)` entry so
+        // `resolve_name` can't return the old name after the correction,
+        // matching the release logic in `registry::register_name` (#712).
+        if let Some(old) = storage::get_name_of(env, &entry.owner) {
+            if old != entry.name {
+                env.storage()
+                    .persistent()
+                    .remove(&crate::storage::DataKey::Name(old.clone()));
+                env.events()
+                    .publish((crate::events::NAME_REL,), (old, entry.owner.clone()));
+            }
+        }
         storage::set_name(env, &entry.name, &entry.owner);
     }
 

@@ -670,3 +670,45 @@ fn claim_rewards_then_exit_dao_settles_yield_exactly_once() {
     s.client.exit_dao(&v1);
     assert_eq!(s.token.balance(&v1) - before_exit, share);
 }
+
+// Issue #708: undelegate removes the delegation and allows the member to vote
+// with their own weight again.
+#[test]
+fn undelegate_clears_delegation() {
+    let s = setup(2);
+    let a = s.members.get(0).unwrap();
+    let b = s.members.get(1).unwrap();
+
+    s.client.delegate_vote(&a, &b);
+    assert_eq!(s.client.get_delegate(&a), Some(b.clone()));
+
+    s.client.undelegate(&a);
+    assert_eq!(s.client.get_delegate(&a), None);
+}
+
+#[test]
+fn undelegate_without_delegation_returns_error() {
+    let s = setup(1);
+    let a = s.members.get(0).unwrap();
+
+    assert_eq!(
+        s.client.try_undelegate(&a),
+        Err(Ok(crate::Error::NoDelegation))
+    );
+}
+
+#[test]
+fn undelegate_restores_own_voting_weight() {
+    let s = setup(2);
+    let a = s.members.get(0).unwrap();
+    let b = s.members.get(1).unwrap();
+
+    let own_weight = s.client.get_voting_weight(&a);
+    s.client.delegate_vote(&a, &b);
+    // After delegating, a has 0 voting weight.
+    assert_eq!(s.client.get_voting_weight(&a), 0);
+
+    s.client.undelegate(&a);
+    // After undelegating, weight is restored.
+    assert_eq!(s.client.get_voting_weight(&a), own_weight);
+}

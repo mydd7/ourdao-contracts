@@ -40,6 +40,7 @@ pub const EXITED: Symbol = symbol_short!("exited");
 pub const CLAIMED: Symbol = symbol_short!("claimed");
 pub const CLM_AST: Symbol = symbol_short!("clm_ast");
 pub const DELEGATE: Symbol = symbol_short!("delegate");
+pub const UNDELEGAT: Symbol = symbol_short!("undelegat");
 
 pub const TRE_ASSET: Symbol = symbol_short!("tre_asset");
 pub const TRE_PROP: Symbol = symbol_short!("tre_prop");

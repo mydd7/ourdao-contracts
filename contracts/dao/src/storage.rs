@@ -743,6 +743,12 @@ pub fn remove_delegator(env: &Env, delegatee: &Address, delegator: &Address) {
     }
 }
 
+pub fn remove_delegation(env: &Env, member: &Address) {
+    env.storage()
+        .persistent()
+        .remove(&DataKey::Delegation(member.clone()));
+}
+
 // ---------- multi-token treasury (#236) ----------
 
 /// The base token is always whitelisted; any other asset only while its

@@ -726,3 +726,45 @@ fn seed_entrypoints_reject_non_admin_while_open() {
     );
     assert_eq!(s.client.get_document(&ProposalKind::Loan, &10), None);
 }
+
+// Issue #712: re-seeding an owner with a corrected name must release the old
+// Name(old) entry so resolve_name on the old name returns None afterwards.
+#[test]
+fn seed_names_re_seed_releases_old_name() {
+    let s = setup(0);
+    let owner = soroban_sdk::Address::generate(&s.env);
+    let name_alice = soroban_sdk::String::from_str(&s.env, "alice");
+    let name_alice2 = soroban_sdk::String::from_str(&s.env, "alice2");
+
+    // Seed the owner under "alice".
+    s.client.seed_names(
+        &s.admin,
+        &Vec::from_array(
+            &s.env,
+            [SeedNameEntry {
+                name: name_alice.clone(),
+                owner: owner.clone(),
+            }],
+        ),
+    );
+    assert_eq!(s.client.resolve_name(&name_alice), Some(owner.clone()));
+
+    // Re-seed the same owner under a corrected name "alice2".
+    s.client.seed_names(
+        &s.admin,
+        &Vec::from_array(
+            &s.env,
+            [SeedNameEntry {
+                name: name_alice2.clone(),
+                owner: owner.clone(),
+            }],
+        ),
+    );
+
+    // The old name must no longer resolve.
+    assert_eq!(s.client.resolve_name(&name_alice), None);
+    // The new name must resolve to the owner.
+    assert_eq!(s.client.resolve_name(&name_alice2), Some(owner.clone()));
+    // name_of must reflect the corrected name.
+    assert_eq!(s.client.name_of(&owner), Some(name_alice2));
+}
