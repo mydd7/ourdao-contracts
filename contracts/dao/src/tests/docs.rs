@@ -248,3 +248,18 @@ fn attach_document_by_non_member_returns_not_member() {
     assert_eq!(res, Err(Ok(Error::NotMember)));
     assert_eq!(s.client.get_document(&ProposalKind::Loan, &pid), None);
 }
+
+// ==================== issue #807: stake amounts use checked arithmetic ====================
+
+#[test]
+fn stake_that_overflows_returns_a_contract_error() {
+    let s = setup(1);
+    let member = s.members.get(0).unwrap();
+    s.client.stake(&member, &1);
+
+    assert_eq!(
+        s.client.try_stake(&member, &i128::MAX),
+        Err(Ok(Error::ArithmeticOverflow))
+    );
+    assert_eq!(s.client.get_stake(&member), 1);
+}

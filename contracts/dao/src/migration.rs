@@ -7,6 +7,7 @@
 ///
 /// All seed functions are:
 ///   - Admin-only (`auth_admin`).
+///   - Rejected with `Paused` while the contract is paused (#805).
 ///   - Gated behind the `MigrationSeedingLocked` flag; rejected once
 ///     `lock_seeding()` has been called.
 ///   - Idempotent per key: re-seeding the same address/id overwrites, so a
@@ -22,6 +23,7 @@ use crate::types::{
 use crate::util;
 
 fn require_seeding_open(env: &Env) -> Result<(), Error> {
+    util::require_not_paused(env)?;
     if storage::is_seeding_locked(env) {
         Err(Error::SeedingLocked)
     } else {
@@ -255,6 +257,7 @@ pub fn seed_docs(
 /// `docs/MIGRATION.md`) is complete.
 pub fn lock_seeding(env: &Env, caller: soroban_sdk::Address) -> Result<(), Error> {
     util::auth_admin(env, &caller)?;
+    util::require_not_paused(env)?;
     if storage::is_seeding_locked(env) {
         return Err(Error::SeedingAlreadyLocked);
     }

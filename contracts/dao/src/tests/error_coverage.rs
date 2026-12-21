@@ -873,3 +873,23 @@ fn error_defaulted_loan_outstanding() {
     let result = s.client.try_register_member(&borrower);
     assert_eq!(result, Err(Ok(Error::DefaultedLoanOutstanding)));
 }
+
+// issue #808: a role-gated write names the error for a stranger and lets an admin through.
+#[test]
+fn error_not_admin_on_role_assignment() {
+    let s = setup(0);
+    let stranger = Address::generate(&s.env);
+
+    assert_eq!(
+        s.client.try_set_pauser(&stranger, &stranger),
+        Err(Ok(Error::NotAdmin))
+    );
+    assert_eq!(
+        s.client.try_add_admin(&stranger, &stranger),
+        Err(Ok(Error::NotAdmin))
+    );
+
+    s.client.set_pauser(&s.admin, &stranger);
+    s.client.add_admin(&s.admin, &stranger);
+    assert!(s.client.is_admin(&stranger));
+}

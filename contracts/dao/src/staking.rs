@@ -27,9 +27,14 @@ pub fn stake(env: &Env, member: Address, amount: i128) -> Result<(), Error> {
     }
 
     // Commit stake accounting first (CEI); a failed transfer reverts these writes.
-    let new_stake = storage::get_stake(env, &member) + amount;
+    let new_stake = storage::get_stake(env, &member)
+        .checked_add(amount)
+        .ok_or(Error::ArithmeticOverflow)?;
+    let total_staked = storage::get_total_staked(env)
+        .checked_add(amount)
+        .ok_or(Error::ArithmeticOverflow)?;
     storage::set_stake(env, &member, new_stake);
-    storage::set_total_staked(env, storage::get_total_staked(env) + amount);
+    storage::set_total_staked(env, total_staked);
     storage::set_stake_time(env, &member, env.ledger().timestamp());
     storage::extend_instance(env);
 

@@ -1218,3 +1218,43 @@ fn set_consensus_threshold_event_carries_caller_and_values() {
         ]
     );
 }
+
+// ==================== issue #806: the DAO cannot hold its own roles ====================
+
+#[test]
+fn initialize_rejects_the_contract_address_as_admin() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let token_id = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
+    let contract_id = env.register(OurDao, ());
+    let client = OurDaoClient::new(&env, &contract_id);
+    let admins = Vec::from_array(&env, [Address::generate(&env), contract_id]);
+
+    let res = client.try_initialize(&admins, &5_100u32, &FEE, &token_id, &policy());
+
+    assert_eq!(res, Err(Ok(Error::NotAuthorized)));
+    assert!(!client.is_initialized());
+}
+
+#[test]
+fn add_admin_and_set_pauser_reject_the_contract_address() {
+    let s = setup(0);
+    let dao = s.client.address.clone();
+
+    assert_eq!(
+        s.client.try_add_admin(&s.admin, &dao),
+        Err(Ok(Error::InvalidRecipient))
+    );
+    assert_eq!(
+        s.client.try_set_pauser(&s.admin, &dao),
+        Err(Ok(Error::InvalidRecipient))
+    );
+    assert!(!s.client.is_admin(&dao));
+
+    let other = Address::generate(&s.env);
+    s.client.add_admin(&s.admin, &other);
+    s.client.set_pauser(&s.admin, &other);
+    assert!(s.client.is_admin(&other));
+}

@@ -65,6 +65,16 @@ fn validate_token(env: &Env, token: &Address) -> Result<(), Error> {
     }
 }
 
+/// The DAO may not be its own admin or pauser (#806). It never calls its own
+/// entrypoints, so it could not use the role, nor co-sign `remove_admin`.
+fn require_external_address(env: &Env, address: &Address) -> Result<(), Error> {
+    if *address == env.current_contract_address() {
+        Err(Error::NotAuthorized)
+    } else {
+        Ok(())
+    }
+}
+
 // `env.events().publish` is deprecated in soroban-sdk in favour of
 // `#[contractevent]`, but migration changes the wire format and is a
 // coordinated, breaking change.  Suppress only in functions that publish events
@@ -102,6 +112,7 @@ pub fn initialize(
         if admins.first_index_of(&a) != Some(i as u32) {
             return Err(Error::AlreadyAdmin);
         }
+        require_external_address(env, &a)?;
     }
     // Require every initial admin to authorize the initialization, preventing
     // front-running: a stranger cannot supply their own admins vector (#66).
