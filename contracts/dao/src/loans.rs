@@ -3,7 +3,7 @@ use soroban_sdk::{Address, Env, String, Vec};
 use crate::error::Error;
 use crate::storage;
 use crate::types::{
-    Loan, LoanExtension, LoanPolicy, LoanProposal, LoanStatus, LoanTerms, MemberStatus,
+    bps_ceil, Loan, LoanExtension, LoanPolicy, LoanProposal, LoanStatus, LoanTerms, MemberStatus,
     ProposalPhase, ProposalStatus, BASIS_POINTS, ONE,
 };
 use crate::util;
@@ -66,11 +66,7 @@ fn quote_terms(env: &Env, amount: i128, treasury: i128) -> Result<LoanTerms, Err
         BASIS_POINTS
     };
     let spread = (policy.max_interest_rate - policy.min_interest_rate) as i128;
-    let added_rate = loan_ratio
-        .checked_mul(spread)
-        .and_then(|v| v.checked_add(BASIS_POINTS - ONE))
-        .and_then(|v| v.checked_div(BASIS_POINTS))
-        .ok_or(Error::ArithmeticOverflow)?;
+    let added_rate = bps_ceil(loan_ratio, spread)?;
     let rate = (policy.min_interest_rate as i128)
         .checked_add(added_rate)
         .ok_or(Error::ArithmeticOverflow)?
@@ -78,11 +74,7 @@ fn quote_terms(env: &Env, amount: i128, treasury: i128) -> Result<LoanTerms, Err
 
     // Member debt: ceil-division rounds up to favour the treasury.
     let interest = if amount > 0 && rate > 0 {
-        amount
-            .checked_mul(rate)
-            .and_then(|v| v.checked_add(BASIS_POINTS - ONE))
-            .and_then(|v| v.checked_div(BASIS_POINTS))
-            .ok_or(Error::ArithmeticOverflow)?
+        bps_ceil(amount, rate)?
     } else {
         0
     };
@@ -655,11 +647,7 @@ fn repay_loan_internal(
         let policy = storage::get_policy(env)?;
         // Overdue penalty (member debt): ceil-division rounds up to favour the treasury.
         let penalty = if outstanding > 0 && policy.default_penalty_bps > 0 {
-            outstanding
-                .checked_mul(policy.default_penalty_bps as i128)
-                .and_then(|v| v.checked_add(BASIS_POINTS - ONE))
-                .and_then(|v| v.checked_div(crate::types::BASIS_POINTS))
-                .ok_or(Error::ArithmeticOverflow)?
+            bps_ceil(outstanding, policy.default_penalty_bps as i128)?
         } else {
             0
         };
@@ -1000,11 +988,7 @@ pub fn mark_loan_defaulted(env: &Env, loan_id: u32) -> Result<(), Error> {
     if let Some(mut member) = storage::get_member(env, &loan.borrower) {
         // Default slashing penalty (member debt to treasury): ceil-division rounds up to favour the treasury.
         penalty = if member.contribution > 0 && loan.default_penalty_bps > 0 {
-            member
-                .contribution
-                .checked_mul(loan.default_penalty_bps as i128)
-                .and_then(|v| v.checked_add(BASIS_POINTS - ONE))
-                .and_then(|v| v.checked_div(BASIS_POINTS))
+            bps_ceil(member.contribution, loan.default_penalty_bps as i128)
                 .unwrap_or(member.contribution)
                 .min(member.contribution)
         } else {

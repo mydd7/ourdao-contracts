@@ -994,10 +994,15 @@ pub fn is_seeding_locked(env: &Env) -> bool {
         .unwrap_or(false)
 }
 
-pub fn lock_seeding(env: &Env) {
+/// Irreversible, so it is refused while the DAO is paused (#797).
+pub fn lock_seeding(env: &Env) -> Result<(), Error> {
+    if is_paused(env) {
+        return Err(Error::Paused);
+    }
     env.storage()
         .instance()
         .set(&DataKey::MigrationSeedingLocked, &true);
+    Ok(())
 }
 
 pub fn set_next_proposal_id_at_least(env: &Env, min: u32) {

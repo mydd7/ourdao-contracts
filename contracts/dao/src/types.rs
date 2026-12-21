@@ -1,5 +1,7 @@
 use soroban_sdk::{contracttype, Address, Bytes, String, Vec};
 
+use crate::error::Error;
+
 /// Basis-points denominator (100% == 10_000).
 pub const BASIS_POINTS: i128 = 10_000;
 /// Integer one used by percentage and vote-weight calculations.
@@ -11,6 +13,16 @@ pub const NAME_MIN_LEN: u32 = 3;
 /// Maximum length for a registered name (inclusive). Keeps the on-chain
 /// storage and every `name_reg` event payload bounded.
 pub const NAME_MAX_LEN: u32 = 32;
+
+/// `bps` basis points of `amount`, rounded up. Returns `ArithmeticOverflow`
+/// instead of trapping when the product does not fit in `i128` (#799).
+pub fn bps_ceil(amount: i128, bps: i128) -> Result<i128, Error> {
+    amount
+        .checked_mul(bps)
+        .and_then(|v| v.checked_add(BASIS_POINTS - ONE))
+        .and_then(|v| v.checked_div(BASIS_POINTS))
+        .ok_or(Error::ArithmeticOverflow)
+}
 
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
