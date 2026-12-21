@@ -713,6 +713,12 @@ pub fn set_delegation(env: &Env, member: &Address, delegatee: &Address) {
     extend_persistent(env, &key);
 }
 
+pub fn remove_delegation(env: &Env, member: &Address) {
+    env.storage()
+        .persistent()
+        .remove(&DataKey::Delegation(member.clone()));
+}
+
 pub fn get_delegators(env: &Env, delegatee: &Address) -> Vec<Address> {
     let key = DataKey::Delegators(delegatee.clone());
     env.storage()

@@ -184,6 +184,11 @@ impl OurDao {
         membership::delegate_vote(&env, delegator, delegatee)
     }
 
+    /// Clears `delegator`'s current vote delegation; `delegator` must authorize.
+    pub fn undelegate(env: Env, delegator: Address) -> Result<(), Error> {
+        membership::undelegate(&env, delegator)
+    }
+
     // ==================== loans ====================
 
     /// Creates a loan proposal in the base treasury asset. `borrower` must
@@ -802,7 +807,7 @@ impl OurDao {
     }
 
     /// Returns the address `delegator` has delegated their vote to, or `None`
-    /// if they have never called `delegate_vote`.
+    /// if they have never delegated or have called `undelegate`.
     pub fn get_delegate(env: Env, delegator: Address) -> Option<Address> {
         storage::get_delegation(&env, &delegator)
     }

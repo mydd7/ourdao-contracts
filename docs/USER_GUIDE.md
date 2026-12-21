@@ -49,6 +49,11 @@ voted on with the appropriate `vote_on_loan_proposal` or
 `commit_treasury_vote` first, then `reveal_treasury_vote` during the reveal
 window with the same support value and salt.
 
+Members may delegate their vote with `delegate_vote(delegator, delegatee)`.
+To revoke that delegation and vote with their own base weight plus any stake
+boost again, call `undelegate(delegator)`. Both calls require the member's
+authorization; `undelegate` returns `NoDelegation` if no delegation is active.
+
 Save the salt before you submit the commitment, somewhere you can find it again
 before the reveal window closes. The contract stores only the commitment hash,
 not the salt, and there is no recovery path. If the salt is lost, or the support

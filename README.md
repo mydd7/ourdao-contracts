@@ -156,6 +156,7 @@ The generated source of truth for the full interface (every argument, return typ
 | `claim_rewards` |
 | `claim_rewards_in_asset` |
 | `delegate_vote` |
+| `undelegate` |
 | `request_loan` |
 | `request_loan_in_asset` |
 | `edit_loan_proposal` |
@@ -280,6 +281,7 @@ Each published topic and its event payload are listed below. `ourdao-backend` in
 | `claimed` | `StakingRewardClaimed { member, amount, timestamp }` (the topics also include `member` and `pending`) | `claim_rewards` for the base token |
 | `clm_ast` | `(member, asset, pending)` | `claim_rewards_in_asset` for a non-base asset |
 | `delegate` | `(delegator, delegatee)` | `delegate_vote` |
+| `undeleg` | `(delegator, delegatee)` | `undelegate` |
 | `loan_asst` | `(id, asset)` | `request_loan_in_asset` when the asset is not the base token |
 | `loan_req` | `(id, borrower, amount, total_repayment, asset)` | `request_loan` / `request_loan_in_asset` |
 | `loan_edit` | `(proposal_id, borrower, new_amount, total_repayment)` | `edit_loan_proposal` |
@@ -392,6 +394,8 @@ Numeric codes are stable and part of the ABI — new variants get appended rathe
 | 105 | `ExtensionNotFound` |
 | 106 | `RepaymentExceedsPrincipal` |
 | 107 | `StakeLockedByVote` |
+| 108 | `InvalidRecipient` |
+| 109 | `NoDelegation` |
 
 ## Build & test
 

@@ -350,6 +350,21 @@ pub fn delegate_vote(env: &Env, delegator: Address, delegatee: Address) -> Resul
     Ok(())
 }
 
+/// Clears `delegator`'s current vote delegation, restoring their own voting weight (#708).
+#[allow(deprecated)]
+pub fn undelegate(env: &Env, delegator: Address) -> Result<(), Error> {
+    util::require_initialized(env)?;
+    util::require_not_paused(env)?;
+    util::auth_member(env, &delegator)?;
+
+    let delegatee = storage::get_delegation(env, &delegator).ok_or(Error::NoDelegation)?;
+    storage::remove_delegator(env, &delegatee, &delegator);
+    storage::remove_delegation(env, &delegator);
+    env.events()
+        .publish((crate::events::UNDELEG,), (delegator, delegatee));
+    Ok(())
+}
+
 const EXIT_SHARE_SNAPSHOT_KEY: Symbol = symbol_short!("exit_sh");
 
 /// Snapshots the member's exit share at exit-request time so subsequent

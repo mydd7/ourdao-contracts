@@ -730,6 +730,21 @@
       "required": ["delegator", "delegatee"],
       "additionalProperties": false
     },
+    "undeleg": {
+      "type": "object",
+      "properties": {
+        "delegator": {
+          "type": "string",
+          "format": "address"
+        },
+        "delegatee": {
+          "type": "string",
+          "format": "address"
+        }
+      },
+      "required": ["delegator", "delegatee"],
+      "additionalProperties": false
+    },
     "doc_attn": {
       "type": "object",
       "properties": {

@@ -137,6 +137,8 @@ pub enum Error {
     StakeLockedByVote = 107,
     /// A caller-supplied admin, pauser or admin-transfer target is the contract itself (#788).
     InvalidRecipient = 108,
+    /// The member has no active delegation to revoke (#708).
+    NoDelegation = 109,
 }
 
 /// Validates that a loan repayment does not exceed `outstanding_principal`,
