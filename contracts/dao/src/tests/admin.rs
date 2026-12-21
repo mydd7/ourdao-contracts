@@ -7,6 +7,10 @@ use crate::admin::TIMELOCK_DURATION;
 use crate::storage::ProposalKind;
 use crate::{Error, OurDao, OurDaoClient};
 
+mod authorization;
+mod governance;
+mod pause;
+
 #[test]
 fn initialize_rejects_duplicate_admins() {
     let env = Env::default();
@@ -1192,4 +1196,25 @@ fn pending_token_addition_views_track_the_timelock() {
     s.client.execute_token_addition(&s.admin, &token);
     assert_eq!(s.client.get_pending_token_addition(&token), None);
     assert!(s.client.get_pending_token_additions().is_empty());
+}
+
+// Issue #801: indexers need who changed the threshold, and from what to what.
+#[test]
+fn set_consensus_threshold_event_carries_caller_and_values() {
+    use soroban_sdk::IntoVal;
+
+    let s = setup(0);
+    s.client.set_consensus_threshold(&s.admin, &7_000);
+
+    assert_eq!(
+        s.env.events().all(),
+        soroban_sdk::vec![
+            &s.env,
+            (
+                s.client.address.clone(),
+                (crate::events::THRESHOLD, s.admin.clone()).into_val(&s.env),
+                (5_100u32, 7_000u32).into_val(&s.env),
+            )
+        ]
+    );
 }

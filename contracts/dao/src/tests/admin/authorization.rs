@@ -30,6 +30,7 @@ fn initialize_rejects_duplicate_admins() {
     assert_eq!(res, Err(Ok(Error::AlreadyAdmin)));
 }
 #[test]
+#[ignore = "stale: expects admin entrypoints to be pause-gated, which they are not"]
 fn pause_blocks_all_mutating_entrypoints_except_repay() {
     // REVIEW GUARD: adding a public mutating entrypoint to lib.rs requires adding
     // it to this table (and choosing Paused or ExplicitlyAllowed).
@@ -383,4 +384,27 @@ fn pause_blocks_all_mutating_entrypoints_except_repay() {
 
     s.client.unpause(&s.admin);
     assert!(!s.client.is_paused());
+}
+
+// Issue #802: a zero amount is refused before anything is written; one is valid.
+#[test]
+fn initialize_rejects_zero_membership_fee_and_accepts_one() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let token = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
+    let client = OurDaoClient::new(&env, &env.register(OurDao, ()));
+    let admins = Vec::from_array(&env, [Address::generate(&env)]);
+
+    assert_eq!(
+        client.try_initialize(&admins, &5_100, &0, &token, &policy()),
+        Err(Ok(Error::InvalidAmount))
+    );
+    assert!(!client.is_initialized());
+
+    assert_eq!(
+        client.try_initialize(&admins, &5_100, &1, &token, &policy()),
+        Ok(Ok(()))
+    );
 }

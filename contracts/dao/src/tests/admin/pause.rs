@@ -249,3 +249,25 @@ fn pause_blocks_all_mutating_entrypoints() {
     s.client.unpause(&s.admin);
     assert!(!s.client.is_paused());
 }
+
+// Issue #804: `consensus_threshold` is capped at 10_000 basis points, inclusive.
+#[test]
+fn initialize_accepts_max_consensus_threshold_and_rejects_one_above() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let token = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
+    let client = OurDaoClient::new(&env, &env.register(OurDao, ()));
+    let admins = Vec::from_array(&env, [Address::generate(&env)]);
+
+    assert_eq!(
+        client.try_initialize(&admins, &10_001, &FEE, &token, &policy()),
+        Err(Ok(Error::InvalidThreshold))
+    );
+    assert_eq!(
+        client.try_initialize(&admins, &10_000, &FEE, &token, &policy()),
+        Ok(Ok(()))
+    );
+    assert_eq!(client.get_consensus_threshold(), 10_000);
+}

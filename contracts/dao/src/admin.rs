@@ -211,8 +211,10 @@ pub fn set_consensus_threshold(env: &Env, caller: Address, threshold: u32) -> Re
     let old_threshold = storage::get_threshold(env)?;
     storage::set_threshold(env, threshold);
     extend_instance(env);
-    env.events()
-        .publish((crate::events::THRESHOLD,), (old_threshold, threshold));
+    env.events().publish(
+        (crate::events::THRESHOLD, caller),
+        (old_threshold, threshold),
+    );
     Ok(())
 }
 

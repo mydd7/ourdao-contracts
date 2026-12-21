@@ -705,3 +705,40 @@ fn pending_token_additions_remain_indexed_until_execution() {
         Vec::from_array(&s.env, [(second, second_eta)])
     );
 }
+
+// Issue #803: every persistent entry an admin write stores gets the full TTL.
+#[test]
+fn token_addition_writes_extend_persistent_ttl() {
+    use crate::storage::DataKey;
+    use soroban_sdk::testutils::storage::Persistent as _;
+
+    // 90 days of ledgers, mirroring `storage::PERSISTENT_BUMP`.
+    const PERSISTENT_BUMP: u32 = 90 * 17_280;
+
+    let s = setup(0);
+    let token = s
+        .env
+        .register_stellar_asset_contract_v2(Address::generate(&s.env))
+        .address();
+    let assert_full_ttl = |keys: &[DataKey]| {
+        s.env.as_contract(&s.client.address, || {
+            for key in keys {
+                assert_eq!(s.env.storage().persistent().get_ttl(key), PERSISTENT_BUMP);
+            }
+        });
+    };
+
+    s.client.propose_token_addition(&s.admin, &token);
+    assert_full_ttl(&[
+        DataKey::PendingTokenAddition(token.clone()),
+        DataKey::PendingTokenAdditions,
+        DataKey::TokenProposalId(token.clone()),
+    ]);
+
+    advance(&s.env, TIMELOCK_DURATION);
+    s.client.execute_token_addition(&s.admin, &token);
+    assert_full_ttl(&[
+        DataKey::TokenWhitelisted(token.clone()),
+        DataKey::WhitelistedTokens,
+    ]);
+}
