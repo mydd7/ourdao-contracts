@@ -274,11 +274,13 @@ every loan with status `Active`, the borrower must already be seeded with
 #### `seed_names(caller, names)`
 
 **Who:** admin (only before `lock_seeding`). **Effect:** writes each
-`(name, owner)` entry into the name registry.
+`(name, owner)` entry into the name registry. Re-seeding an owner with a
+different name releases that owner's previous name.
 
 **Validation:** caller must be an admin and seeding must still be open.
 
-**Event:** none.
+**Event:** `name_rel (old_name, owner)` when a previously-seeded name is
+released; no event is emitted for an initial or same-name seed.
 
 **Errors:** `NotAdmin`, `SeedingLocked`.
 
